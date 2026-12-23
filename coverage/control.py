@@ -632,7 +632,9 @@ class Coverage(TConfigurable):
         self._should_write_debug = True
 
         # Register our clean-up handlers.
-        atexit.register(self._atexit)
+        if not getattr(self, "_atexit_registered", False):
+            atexit.register(self._atexit)
+            self._atexit_registered = True
         if self.config.sigterm:
             is_main = (threading.current_thread() == threading.main_thread())  # fmt: skip
             if is_main and not env.WINDOWS:
@@ -659,6 +661,9 @@ class Coverage(TConfigurable):
                 no_disk=self._no_disk,
             )
             self._data_to_close.append(self._data)
+            if not getattr(self, "_atexit_registered", False):
+                atexit.register(self._atexit)
+                self._atexit_registered = True
 
     def start(self) -> None:
         """Start measuring code coverage.
